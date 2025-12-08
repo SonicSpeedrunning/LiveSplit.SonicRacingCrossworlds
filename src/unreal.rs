@@ -68,11 +68,25 @@ impl Module {
             const FNAME_POOL: (Signature<12>, u8) =
                 (Signature::new("8B D9 74 ?? 48 8D 15 ?? ?? ?? ?? EB"), 7);
 
+            const FNAME_ALT: (Signature<18>, u8) = (
+                Signature::new("4C 8D 05 ?? ?? ?? ?? 4C 89 AC 24 ?? ?? ?? ?? 48 8B D8"),
+                3,
+            );
+
             FNAME_POOL
                 .0
                 .scan_process_range(process, module_range)
                 .map(|addr| addr + FNAME_POOL.1)
-                .and_then(|addr| Some(addr + 0x4 + process.read::<i32>(addr).ok()?))?
+                .and_then(|addr| Some(addr + 0x4 + process.read::<i32>(addr).ok()?))
+                .or_else(|| {
+                    FNAME_ALT
+                        .0
+                        .scan_process_range(process, module_range)
+                        .map(|addr| addr + FNAME_ALT.1)
+                        .and_then(|addr| {
+                            Some(addr.add_signed(-0x10) + 0x4 + process.read::<i32>(addr).ok()?)
+                        })
+                })?
         };
 
         Some(Self {

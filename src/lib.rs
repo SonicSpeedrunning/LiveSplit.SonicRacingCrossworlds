@@ -9,7 +9,14 @@
 )]
 
 use asr::{
-    file_format::pe, future::{next_tick, retry}, settings::{gui::Title, Gui}, string::ArrayCString, time::Duration, timer::{self, TimerState}, watcher::Watcher, PointerSize, Process
+    file_format::pe,
+    future::{next_tick, retry},
+    settings::{gui::Title, Gui},
+    string::ArrayCString,
+    time::Duration,
+    timer::{self, TimerState},
+    watcher::Watcher,
+    PointerSize, Process,
 };
 use bytemuck::{CheckedBitPattern, Zeroable};
 
@@ -93,16 +100,19 @@ async fn main() {
 struct Settings {
     /// General settings
     _general: Title,
+    /*
     #[default = true]
     /// Auto start
     start: bool,
+    */
     #[default = true]
     /// Auto split
     split: bool,
-    /// Timing method
-    timing_method: TimingMethod,
+    // Timing method
+    //timing_method: TimingMethod,
 }
 
+/*
 #[derive(Gui, Copy, Clone, PartialEq, Eq)]
 enum TimingMethod {
     /// In-game time
@@ -110,6 +120,7 @@ enum TimingMethod {
     /// Loadless time
     LoadLess,
 }
+*/
 
 #[derive(Default)]
 struct Watchers {
@@ -229,7 +240,9 @@ fn update_loop(game: &Process, addresses: &Memory, watchers: &mut Watchers) {
     });
 
     let igt = watchers.igt.update_infallible({
-        if let Some(race_info) = race_info {
+        if timer_state.current == TimerState::NotRunning {
+            Duration::ZERO
+        } else if let Some(race_info) = race_info {
             if race_status.current != RaceStatus::OnRace {
                 Duration::ZERO
             } else {
@@ -254,12 +267,15 @@ fn update_loop(game: &Process, addresses: &Memory, watchers: &mut Watchers) {
     }
 }
 
-fn start(watchers: &Watchers, settings: &Settings) -> bool {
+fn start(_watchers: &Watchers, _settings: &Settings) -> bool {
+    false
+    /*
     settings.start
         && watchers
             .world
             .pair
             .is_some_and(|val| val.changed_from_to(&World::PL_Menu, &World::PL_PreRace))
+            */
 }
 
 fn split(watchers: &Watchers, settings: &Settings) -> bool {
@@ -275,20 +291,22 @@ fn reset(_watchers: &Watchers, _settings: &Settings) -> bool {
 }
 
 fn is_loading(_watchers: &Watchers, _settings: &Settings) -> Option<bool> {
-    match _settings.timing_method {
-        TimingMethod::LoadLess => _watchers.is_loading.pair.map(|val| val.current),
-        TimingMethod::GameTime => Some(true),
-    }
+    // match _settings.timing_method {
+    //     TimingMethod::LoadLess => _watchers.is_loading.pair.map(|val| val.current),
+    //     TimingMethod::GameTime => Some(true),
+    // }
+    Some(true)
 }
 
 fn game_time(watchers: &Watchers, _settings: &Settings, _addresses: &Memory) -> Option<Duration> {
-    match _settings.timing_method {
-        TimingMethod::GameTime => watchers
-            .igt
-            .pair
-            .map(|val| val.current + watchers.accumulated_igt),
-        TimingMethod::LoadLess => None,
-    }
+    // match _settings.timing_method {
+    // TimingMethod::GameTime =>
+    watchers
+        .igt
+        .pair
+        .map(|val| val.current + watchers.accumulated_igt)
+    // TimingMethod::LoadLess => None,
+    //}
 }
 
 #[repr(C)]
@@ -305,7 +323,10 @@ struct RaceInfo {
     race_status: u8,
 }
 
-const PROCESS_NAMES: &[&str] = &["SonicRacingCrossWorldsSteam.exe"];
+const PROCESS_NAMES: &[&str] = &[
+    "SonicRacingCrossWorldsSteam.exe",
+    "SonicRacingCrossWorldsEpic.exe",
+];
 
 #[derive(Copy, Clone, PartialEq, Eq, Debug, Hash)]
 #[allow(non_camel_case_types)]
